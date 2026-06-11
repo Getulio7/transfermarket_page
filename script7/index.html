@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="TransferZone — Acompanhe transferências, valores de mercado e rumores do futebol mundial em tempo real.">
+<meta name="theme-color" content="#0b1929">
+<title>TransferZone — Mercado de Transferências</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & BASE ──────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.5;
+  min-height: 100dvh;
+}
+
+/* ─── DESIGN TOKENS ─────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --bg-base:      #0b1929;
+  --bg-raised:    #0f2035;
+  --bg-overlay:   #132843;
+  --bg-subtle:    #1a3352;
+  --bg-hover:     #1f3d62;
+
+  /* Accent — electric teal, not generic green */
+  --accent:       #00c9a7;
+  --accent-dim:   #009e84;
+  --accent-glow:  rgba(0,201,167,.12);
+  --accent-text:  #e0faf5;
+
+  /* Status */
+  --status-confirmed-bg:  rgba(0,201,167,.10);
+  --status-confirmed-fg:  #00c9a7;
+  --status-confirmed-bd:  rgba(0,201,167,.20);
+  --status-loan-bg:       rgba(99,170,255,.10);
+  --status-loan-fg:       #7db8ff;
+  --status-loan-bd:       rgba(99,170,255,.20);
+  --status-rumour-bg:     rgba(255,185,0,.08);
+  --status-rumour-fg:     #f5c33a;
+  --status-rumour-bd:     rgba(255,185,0,.18);
+  --status-medic-bg:      rgba(255,100,90,.10);
+  --status-medic-fg:      #ff8080;
+  --status-medic-bd:      rgba(255,100,90,.20);
+  --status-free-bg:       rgba(170,180,200,.08);
+  --status-free-fg:       #a0b4c8;
+  --status-free-bd:       rgba(170,180,200,.15);
+
+  /* Text */
+  --text-primary:   #dce9f5;
+  --text-secondary: #7d9cb8;
+  --text-tertiary:  #4a6882;
+  --text-inverse:   #0b1929;
+
+  /* Borders */
+  --border:       rgba(255,255,255,.07);
+  --border-mid:   rgba(255,255,255,.12);
+  --border-focus: #00c9a7;
+
+  /* Positions */
+  --pos-gk:  #f5c33a;
+  --pos-def: #7db8ff;
+  --pos-mid: #00c9a7;
+  --pos-fwd: #ff8080;
+
+  /* Layout */
+  --radius-sm: 4px;
+  --radius:    8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Motion */
+  --ease: cubic-bezier(.4,0,.2,1);
+  --dur:  160ms;
+}
+
+/* ─── REDUCED MOTION ────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── SKIP LINK ─────────────────────────────────────────── */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: 9999;
+  background: var(--accent);
+  color: var(--text-inverse);
+  padding: .5rem 1.25rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: .875rem;
+  text-decoration: none;
+  transition: top var(--dur) var(--ease);
+}
+.skip-link:focus { top: .75rem; }
+
+/* ─── FOCUS VISIBLE ─────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+:focus:not(:focus-visible) { outline: none; }
+
+/* ─── SR-ONLY ────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── LIVE TICKER ───────────────────────────────────────── */
+.ticker {
+  background: #070f1c;
+  border-bottom: 1px solid var(--border);
+  height: 38px;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+.ticker__label {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  flex-shrink: 0;
+  z-index: 1;
+  white-space: nowrap;
+}
+.ticker__dot {
+  width: 6px; height: 6px;
+  background: var(--text-inverse);
+  border-radius: 50%;
+  animation: blink 1.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+.ticker__track {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.ticker__track::before,
+.ticker__track::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 40px;
+  z-index: 2;
+  pointer-events: none;
+}
+.ticker__track::before { left: 0; background: linear-gradient(to right, #070f1c, transparent); }
+.ticker__track::after  { right: 0; background: linear-gradient(to left, #070f1c, transparent); }
+.ticker__scroll {
+  display: flex;
+  gap: 0;
+  white-space: nowrap;
+  animation: scroll-ticker 50s linear infinite;
+  will-change: transform;
+}
+.ticker__scroll:hover { animation-play-state: paused; }
+@keyframes scroll-ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.ticker__item {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 1.75rem;
+  font-size: .75rem;
+  border-right: 1px solid var(--border);
+}
+.ticker__item-name { color: var(--text-primary); font-weight: 600; }
+.ticker__item-clubs { color: var(--text-secondary); }
+.ticker__item-sep { color: var(--text-tertiary); }
+.ticker__item-value { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 500; }
+
+/* ─── HEADER ─────────────────────────────────────────────── */
+.site-header {
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* Logo */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.logo__icon {
+  width: 34px; height: 34px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo__icon svg { width: 18px; height: 18px; fill: var(--text-inverse); }
+.logo__wordmark {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: .02em;
+  line-height: 1;
+}
+.logo__wordmark em { color: var(--accent); font-style: normal; }
+
+/* Primary Nav */
+.primary-nav { flex: 1; }
+.primary-nav__list {
+  list-style: none;
+  display: flex;
+  gap: .25rem;
+}
+.primary-nav__link {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: .8125rem;
+  font-weight: 500;
+  padding: .375rem .75rem;
+  border-radius: var(--radius);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  white-space: nowrap;
+}
+.primary-nav__link:hover { color: var(--text-primary); background: var(--bg-overlay); }
+.primary-nav__link[aria-current="page"] { color: var(--accent); background: var(--accent-glow); }
+.primary-nav__link svg { width: 14px; height: 14px; flex-shrink: 0; opacity: .7; }
+
+/* Header right */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  border-radius: var(--radius);
+  font-size: .8125rem;
+  font-weight: 600;
+  font-family: inherit;
+  padding: .4375rem 1rem;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform 80ms var(--ease);
+  text-decoration: none;
+  border: 1px solid transparent;
+  line-height: 1;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.97); }
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border-mid);
+  color: var(--text-secondary);
+}
+.btn--ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+.btn--primary {
+  background: var(--accent);
+  color: var(--text-inverse);
+  border-color: var(--accent);
+}
+.btn--primary:hover { background: var(--accent-dim); border-color: var(--accent-dim); }
+.btn--sm { padding: .3125rem .75rem; font-size: .75rem; }
+.btn--icon {
+  padding: .4375rem;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn--icon:hover { color: var(--text-primary); border-color: var(--border-mid); background: var(--bg-overlay); }
+
+/* ─── METRICS BAND ──────────────────────────────────────── */
+.metrics-band {
+  background: var(--bg-overlay);
+  border-bottom: 1px solid var(--border);
+}
+.metrics-band__inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.metrics-band__inner::-webkit-scrollbar { display: none; }
+.metrics-band__item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: .875rem 1.75rem .875rem 0;
+  gap: .1875rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.metrics-band__item + .metrics-band__item {
+  padding-left: 1.75rem;
+  border-left: 1px solid var(--border);
+}
+.metrics-band__label {
+  font-size: .625rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+.metrics-band__value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+.metrics-band__value--accent { color: var(--accent); }
+.metrics-band__window {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-left: 1.75rem;
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.window-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  background: var(--status-confirmed-bg);
+  border: 1px solid var(--status-confirmed-bd);
+  color: var(--status-confirmed-fg);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  padding: .25rem .625rem;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+.window-pill__dot {
+  width: 5px; height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+/* ─── PAGE LAYOUT ────────────────────────────────────────── */
+.page-layout {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: auto;
+  gap: 1.5rem;
+}
+
+/* ─── SECTION LABEL ─────────────────────────────────────── */
+.section-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .875rem;
+}
+.section-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.section-title::before {
+  content: '';
+  width: 3px; height: 16px;
+  background: var(--accent);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.section-link {
+  font-size: .75rem;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+  opacity: .8;
+  transition: opacity var(--dur);
+}
+.section-link:hover { opacity: 1; text-decoration: underline; }
+
+/* ─── LEAGUE TABS ────────────────────────────────────────── */
+.league-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 1rem;
+}
+.league-tabs::-webkit-scrollbar { display: none; }
+.league-tab {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .625rem 1rem;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease);
+  white-space: nowrap;
+  font-family: inherit;
+}
+.league-tab:hover { color: var(--text-secondary); }
+.league-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.league-tab .flag { font-size: 1rem; }
+.league-tab .count {
+  font-size: .65rem;
+  background: var(--bg-subtle);
+  color: var(--text-tertiary);
+  padding: .0625rem .3125rem;
+  border-radius: 100px;
+  font-weight: 700;
+}
+.league-tab[aria-selected="true"] .count { background: var(--accent-glow); color: var(--accent); }
+
+/* ─── TOOLBAR (search/filter) ───────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.search-field {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.search-field__icon {
+  position: absolute;
+  left: .75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  pointer-events: none;
+  width: 15px; height: 15px;
+}
+.search-field__input {
+  width: 100%;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: .8125rem;
+  padding: .5625rem .75rem .5625rem 2.375rem;
+  border-radius: var(--radius);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  outline: none;
+}
+.search-field__input::placeholder { color: var(--text-tertiary); }
+.search-field__input:focus { border-color: var(--border-focus); background: var(--bg-subtle); }
+.search-field__clear {
+  position: absolute;
+  right: .625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-tertiary);
+  padding: .25rem;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.search-field__clear:hover { color: var(--text-primary); background: var(--bg-subtle); }
+.search-field__input:not(:placeholder-shown) + .search-field__clear { display: flex; }
+.select-control {
+  appearance: none;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: .8125rem;
+  padding: .5625rem 2rem .5625rem .75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234a6882' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .625rem center;
+  transition: border-color var(--dur) var(--ease);
+}
+.select-control:focus { border-color: var(--border-focus); }
+.select-control:hover { border-color: var(--border-mid); }
+
+/* Type filter chips */
+.chip-group {
+  display: flex;
+  gap: .375rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+  padding: .25rem .75rem;
+  border-radius: 100px;
+  font-size: .75rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-tertiary);
+  transition: all var(--dur) var(--ease);
+}
+.chip:hover { border-color: var(--border-mid); color: var(--text-secondary); }
+.chip[aria-pressed="true"] { background: var(--accent-glow); border-color: var(--status-confirmed-bd); color: var(--accent); }
+.chip__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ─── TRANSFERS TABLE ────────────────────────────────────── */
+.data-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.transfers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .8125rem;
+}
+.transfers-table thead tr {
+  background: var(--bg-overlay);
+  border-bottom: 1px solid var(--border);
+}
+.transfers-table th {
+  padding: .6875rem 1rem;
+  text-align: left;
+  font-size: .6875rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+.transfers-table th:hover { color: var(--text-secondary); }
+.transfers-table th[aria-sort] { color: var(--accent); }
+.th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+}
+.sort-icon {
+  width: 14px; height: 14px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: color var(--dur);
+}
+th[aria-sort] .sort-icon { color: var(--accent); }
+.transfers-table td {
+  padding: .8125rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+.transfers-table tbody tr:last-child td { border-bottom: none; }
+.transfers-table tbody tr {
+  transition: background var(--dur) var(--ease);
+  cursor: pointer;
+}
+.transfers-table tbody tr:hover { background: var(--bg-overlay); }
+.transfers-table tbody tr:focus-within { background: var(--bg-overlay); }
+.transfers-table tbody tr td:first-child { padding-left: 1.25rem; }
+.transfers-table tbody tr td:last-child { padding-right: 1.25rem; }
+
+/* Player cell */
+.player-cell {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+}
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  overflow: hidden;
+  letter-spacing: .02em;
+}
+.player-info { min-width: 0; }
+.player-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: .875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.player-pos {
+  display: inline-block;
+  margin-top: .1875rem;
+  font-size: .625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: .09375rem .375rem;
+  border-radius: 3px;
+}
+.pos-GK { background: rgba(245,195,58,.12); color: var(--pos-gk); }
+.pos-DEF { background: rgba(125,184,255,.10); color: var(--pos-def); }
+.pos-MID { background: rgba(0,201,167,.10); color: var(--pos-mid); }
+.pos-FWD { background: rgba(255,128,128,.10); color: var(--pos-fwd); }
+
+/* Club cell */
+.club-cell {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.club-flag { font-size: 1.125rem; line-height: 1; flex-shrink: 0; }
+.club-name {
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
+/* Arrow cell */
+.transfer-arrow {
+  color: var(--text-tertiary);
+  font-size: 1rem;
+  padding: 0 .25rem;
+  display: flex;
+  align-items: center;
+}
+.transfer-arrow svg { width: 16px; height: 16px; }
+
+/* Value cell */
+.mono { font-family: 'JetBrains Mono', monospace; font-size: .8rem; }
+.value-accent { color: var(--accent); font-weight: 500; }
+.value-loan    { color: var(--status-loan-fg); font-weight: 500; }
+.value-free    { color: var(--text-tertiary); }
+
+/* Status badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+  padding: .25rem .625rem;
+  border-radius: 100px;
+  font-size: .6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  border: 1px solid;
+}
+.badge--confirmed { background: var(--status-confirmed-bg); color: var(--status-confirmed-fg); border-color: var(--status-confirmed-bd); }
+.badge--loan      { background: var(--status-loan-bg); color: var(--status-loan-fg); border-color: var(--status-loan-bd); }
+.badge--rumour    { background: var(--status-rumour-bg); color: var(--status-rumour-fg); border-color: var(--status-rumour-bd); }
+.badge--medic     { background: var(--status-medic-bg); color: var(--status-medic-fg); border-color: var(--status-medic-bd); }
+.badge--free      { background: var(--status-free-bg); color: var(--status-free-fg); border-color: var(--status-free-bd); }
+.badge__dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.badge--confirmed .badge__dot { animation: blink 1.8s ease-in-out infinite; }
+
+/* ─── TABLE FOOTER ──────────────────────────────────────── */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .875rem 1.25rem;
+  border-top: 1px solid var(--border);
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.results-count {
+  font-size: .75rem;
+  color: var(--text-tertiary);
+}
+.results-count strong { color: var(--text-secondary); }
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 .375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  font-weight: 500;
+  font-family: inherit;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+.page-btn:hover { border-color: var(--border-mid); color: var(--text-primary); background: var(--bg-overlay); }
+.page-btn[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--text-inverse); font-weight: 700; }
+.page-btn:disabled { opacity: .35; cursor: not-allowed; }
+.page-btn:disabled:hover { border-color: var(--border); color: var(--text-secondary); background: transparent; }
+.page-ellipsis { color: var(--text-tertiary); font-size: .8125rem; padding: 0 .25rem; }
+
+/* Empty state */
+.empty-state {
+  padding: 3rem 2rem;
+  text-align: center;
+}
+.empty-state__icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .4; }
+.empty-state__title { font-size: 1rem; font-weight: 600; color: var(--text-secondary); margin-bottom: .375rem; }
+.empty-state__body { font-size: .875rem; color: var(--text-tertiary); }
+
+/* ─── SIDEBAR ────────────────────────────────────────────── */
+.sidebar { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+
+/* Card base */
+.side-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.side-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .875rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.side-card__title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .9375rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .4375rem;
+}
+.side-card__title svg { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; }
+
+/* Most Valuable */
+.mv-list { padding: .25rem 0; }
+.mv-item {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: .625rem 1rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.mv-item:last-child { border-bottom: none; }
+.mv-item:hover { background: var(--bg-overlay); }
+.mv-rank {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .6875rem;
+  color: var(--text-tertiary);
+  width: 16px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.mv-rank--gold { color: #f5c33a; }
+.mv-rank--silver { color: #a8b8c8; }
+.mv-rank--bronze { color: #c4864a; }
+.mv-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-mid);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .7rem; font-weight: 700;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.mv-info { flex: 1; min-width: 0; }
+.mv-name { font-size: .8125rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-club { font-size: .6875rem; color: var(--text-tertiary); margin-top: .0625rem; }
+.mv-value { font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--accent); font-weight: 500; flex-shrink: 0; }
+
+/* Rumour Meter */
+.rumour-list { padding: .25rem 0; }
+.rumour-item {
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.rumour-item:last-child { border-bottom: none; }
+.rumour-item:hover { background: var(--bg-overlay); }
+.rumour-item__head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: .375rem; gap: .5rem; }
+.rumour-item__name { font-size: .8125rem; font-weight: 600; color: var(--text-primary); }
+.rumour-item__clubs { font-size: .6875rem; color: var(--text-tertiary); margin-top: .125rem; }
+.rumour-pct { font-family: 'Barlow Condensed', sans-serif; font-size: 1.125rem; font-weight: 700; color: var(--accent); line-height: 1; flex-shrink: 0; }
+.rumour-bar {
+  height: 4px;
+  background: var(--bg-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.rumour-bar__fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width .6s var(--ease);
+}
+
+/* Trending */
+.trend-list { padding: .25rem 0; }
+.trend-item {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .625rem 1rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.trend-item:last-child { border-bottom: none; }
+.trend-item:hover { background: var(--bg-overlay); }
+.trend-rank { font-family: 'Barlow Condensed', sans-serif; font-size: 1.375rem; font-weight: 700; color: var(--bg-subtle); width: 24px; flex-shrink: 0; line-height: 1; }
+.trend-info { flex: 1; min-width: 0; }
+.trend-name { font-size: .8125rem; font-weight: 600; color: var(--text-primary); }
+.trend-sub { font-size: .6875rem; color: var(--text-tertiary); margin-top: .125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trend-delta { font-size: .75rem; font-weight: 700; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+.trend-delta--up { color: var(--status-confirmed-fg); }
+.trend-delta--down { color: var(--status-medic-fg); }
+
+/* ─── TOAST ──────────────────────────────────────────────── */
+.toast-region {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  pointer-events: none;
+}
+.toast {
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-lg);
+  padding: .875rem 1.25rem;
+  font-size: .8125rem;
+  color: var(--text-primary);
+  max-width: 320px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  pointer-events: all;
+  animation: toast-in .25s var(--ease) forwards;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+}
+.toast__icon { color: var(--accent); flex-shrink: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(8px); } }
+
+/* ─── MODAL ──────────────────────────────────────────────── */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(7,15,28,.75);
+  z-index: 800;
+  place-items: center;
+  padding: 1.5rem;
+  backdrop-filter: blur(4px);
+}
+.modal-backdrop.open { display: grid; }
+.modal {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.75rem;
+  position: relative;
+  animation: modal-in .22s var(--ease);
+}
+@keyframes modal-in { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal__close {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  background: var(--bg-subtle);
+  border: none;
+  border-radius: 50%;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background var(--dur), color var(--dur);
+}
+.modal__close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.modal__header { margin-bottom: 1.25rem; }
+.modal__player { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.modal__avatar {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  border: 2px solid var(--border-mid);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.25rem; font-weight: 700;
+  color: var(--text-secondary);
+}
+.modal__name { font-family: 'Barlow Condensed', sans-serif; font-size: 1.375rem; font-weight: 700; color: var(--text-primary); }
+.modal__meta { font-size: .8125rem; color: var(--text-secondary); margin-top: .25rem; }
+.modal__grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.modal__stat { background: var(--bg-overlay); border-radius: var(--radius); padding: .875rem 1rem; }
+.modal__stat-label { font-size: .6875rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-tertiary); font-weight: 600; margin-bottom: .3125rem; }
+.modal__stat-value { font-family: 'Barlow Condensed', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+.modal__stat-value.accent { color: var(--accent); }
+.modal__transfer { display: flex; align-items: center; gap: .75rem; margin-top: 1.25rem; padding: 1rem; background: var(--bg-overlay); border-radius: var(--radius); }
+.modal__club { text-align: center; flex: 1; }
+.modal__club-flag { font-size: 1.5rem; display: block; margin-bottom: .25rem; }
+.modal__club-name { font-size: .75rem; font-weight: 600; color: var(--text-secondary); }
+.modal__arrow { color: var(--text-tertiary); flex-shrink: 0; }
+.modal__footer { margin-top: 1.25rem; display: flex; gap: .625rem; justify-content: flex-end; }
+
+/* ─── FOOTER ─────────────────────────────────────────────── */
+.site-footer {
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 2rem;
+  margin-top: 2rem;
+}
+.footer-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.footer-links {
+  display: flex;
+  gap: 1.25rem;
+  list-style: none;
+}
+.footer-links a { font-size: .75rem; color: var(--text-tertiary); text-decoration: none; }
+.footer-links a:hover { color: var(--text-secondary); text-decoration: underline; }
+.footer-copy { font-size: .75rem; color: var(--text-tertiary); }
+
+/* ─── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .sidebar { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 768px) {
+  .page-layout { padding: 1rem 1rem 3rem; }
+  .header-inner { padding: 0 1rem; gap: 1rem; }
+  .primary-nav { display: none; }
+  .metrics-band__inner { padding: 0 1rem; }
+  .modal__grid { grid-template-columns: 1fr; }
+  .table-footer { flex-direction: column; align-items: flex-start; gap: .625rem; }
+  .transfers-table th:nth-child(6),
+  .transfers-table td:nth-child(6) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── SKIP NAVIGATION ─────────────────────────────────── -->
+<a href="#main-content" class="skip-link">Ir para conteúdo principal</a>
+
+<!-- ─── LIVE TICKER ─────────────────────────────────────── -->
+<div class="ticker" role="marquee" aria-label="Transferências recentes em tempo real" aria-live="off">
+  <div class="ticker__label" aria-hidden="true">
+    <span class="ticker__dot"></span>
+    Ao vivo
+  </div>
+  <div class="ticker__track">
+    <div class="ticker__scroll" id="tickerScroll"></div>
+  </div>
+</div>
+
+<!-- ─── SITE HEADER ─────────────────────────────────────── -->
+<header class="site-header" role="banner">
+  <div class="header-inner">
+    <a href="/" class="logo" aria-label="TransferZone — página inicial">
+      <div class="logo__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+      </div>
+      <span class="logo__wordmark">Transfer<em>Zone</em></span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Navegação principal">
+      <ul class="primary-nav__list" role="list">
+        <li><a href="#" class="primary-nav__link" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16M4 6h16M4 18h16"/></svg>
+          Transferências
+        </a></li>
+        <li><a href="#" class="primary-nav__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/></svg>
+          Valor de Mercado
+        </a></li>
+        <li><a href="#" class="primary-nav__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          Jogadores
+        </a></li>
+        <li><a href="#" class="primary-nav__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Clubes
+        </a></li>
+        <li><a href="#" class="primary-nav__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Comparar
+        </a></li>
+      </ul>
+    </nav>
+
+    <div class="header-right">
+      <button class="btn btn--icon" aria-label="Notificações">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+      <button class="btn btn--ghost">Entrar</button>
+      <button class="btn btn--primary">Assinar Pro</button>
+    </div>
+  </div>
+</header>
+
+<!-- ─── METRICS BAND ─────────────────────────────────────── -->
+<div class="metrics-band" role="region" aria-label="Métricas da janela de transferências">
+  <dl class="metrics-band__inner">
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Janela atual</dt>
+      <dd class="metrics-band__value metrics-band__value--accent">Jan 2025</dd>
+    </div>
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Confirmadas</dt>
+      <dd class="metrics-band__value" id="m-confirmed">847</dd>
+    </div>
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Volume total</dt>
+      <dd class="metrics-band__value metrics-band__value--accent">€1.34B</dd>
+    </div>
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Empréstimos</dt>
+      <dd class="metrics-band__value">234</dd>
+    </div>
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Jogadores livres</dt>
+      <dd class="metrics-band__value">312</dd>
+    </div>
+    <div class="metrics-band__item">
+      <dt class="metrics-band__label">Em negociação</dt>
+      <dd class="metrics-band__value">56</dd>
+    </div>
+    <div class="metrics-band__window">
+      <span class="window-pill">
+        <span class="window-pill__dot" aria-hidden="true"></span>
+        <span>Janela aberta</span>
+      </span>
+    </div>
+  </dl>
+</div>
+
+<!-- ─── MAIN ─────────────────────────────────────────────── -->
+<main id="main-content" class="page-layout">
+
+  <!-- ─── PRIMARY COLUMN ─────────────────────────────────── -->
+  <section aria-labelledby="transfers-heading">
+    <div class="section-eyebrow">
+      <h2 id="transfers-heading" class="section-title">
+        Últimas transferências
+      </h2>
+      <a href="#" class="section-link" aria-label="Ver todas as transferências">Ver todas →</a>
+    </div>
+
+    <!-- League tabs -->
+    <div role="tablist" aria-label="Filtrar por liga" class="league-tabs" id="leagueTabs">
+      <button role="tab" aria-selected="true" aria-controls="transfers-panel" class="league-tab" data-league="all">
+        Todas
+        <span class="count" id="count-all">20</span>
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="transfers-panel" class="league-tab" data-league="premier">
+        <span class="flag" aria-hidden="true">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span> Premier League
+        <span class="count" id="count-premier">6</span>
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="transfers-panel" class="league-tab" data-league="laliga">
+        <span class="flag" aria-hidden="true">🇪🇸</span> La Liga
+        <span class="count" id="count-laliga">7</span>
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="transfers-panel" class="league-tab" data-league="bundesliga">
+        <span class="flag" aria-hidden="true">🇩🇪</span> Bundesliga
+        <span class="count" id="count-bundesliga">2</span>
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="transfers-panel" class="league-tab" data-league="seriea">
+        <span class="flag" aria-hidden="true">🇮🇹</span> Serie A
+        <span class="count" id="count-seriea">3</span>
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="transfers-panel" class="league-tab" data-league="ligue1">
+        <span class="flag" aria-hidden="true">🇫🇷</span> Ligue 1
+        <span class="count" id="count-ligue1">2</span>
+      </button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar" role="search" aria-label="Filtrar transferências">
+      <div class="search-field">
+        <svg class="search-field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input
+          id="searchInput"
+          class="search-field__input"
+          type="search"
+          placeholder="Buscar jogador, clube..."
+          autocomplete="off"
+          aria-label="Buscar jogador ou clube"
+          oninput="onSearch(this.value)"
+        >
+        <button class="search-field__clear" aria-label="Limpar busca" onclick="clearSearch()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <label class="sr-only" for="posFilter">Filtrar por posição</label>
+      <select id="posFilter" class="select-control" onchange="applyFilters()">
+        <option value="">Posição</option>
+        <option value="GK">Goleiro</option>
+        <option value="DEF">Defensor</option>
+        <option value="MID">Meio-campo</option>
+        <option value="FWD">Atacante</option>
+      </select>
+      <label class="sr-only" for="sortSelect">Ordenar por</label>
+      <select id="sortSelect" class="select-control" onchange="applySort()">
+        <option value="value-desc">Valor ↓</option>
+        <option value="value-asc">Valor ↑</option>
+        <option value="market-desc">Val. mercado ↓</option>
+        <option value="age-asc">Idade ↑</option>
+        <option value="name-asc">Nome A→Z</option>
+      </select>
+    </div>
+
+    <!-- Type chips -->
+    <div class="chip-group" role="group" aria-label="Filtrar por tipo de transferência">
+      <button class="chip" aria-pressed="true" data-type="all" onclick="setType(this)">
+        Todos
+      </button>
+      <button class="chip" aria-pressed="false" data-type="confirmed" onclick="setType(this)">
+        <span class="chip__dot" style="background:var(--status-confirmed-fg)" aria-hidden="true"></span>
+        Confirmados
+      </button>
+      <button class="chip" aria-pressed="false" data-type="loan" onclick="setType(this)">
+        <span class="chip__dot" style="background:var(--status-loan-fg)" aria-hidden="true"></span>
+        Empréstimos
+      </button>
+      <button class="chip" aria-pressed="false" data-type="rumour" onclick="setType(this)">
+        <span class="chip__dot" style="background:var(--status-rumour-fg)" aria-hidden="true"></span>
+        Rumores
+      </button>
+      <button class="chip" aria-pressed="false" data-type="free" onclick="setType(this)">
+        <span class="chip__dot" style="background:var(--status-free-fg)" aria-hidden="true"></span>
+        Livres
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div id="transfers-panel" role="tabpanel" aria-labelledby="leagueTabs">
+      <div class="data-card">
+        <div class="table-wrap">
+          <table class="transfers-table" aria-label="Lista de transferências" aria-rowcount="20">
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="none" onclick="sortBy('name')" id="col-name">
+                  <span class="th-inner">Jogador <svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+                </th>
+                <th scope="col">Clube anterior</th>
+                <th scope="col" aria-hidden="true"></th>
+                <th scope="col">Destino</th>
+                <th scope="col" aria-sort="descending" onclick="sortBy('value')" id="col-value">
+                  <span class="th-inner">Valor <svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/></svg></span>
+                </th>
+                <th scope="col" aria-sort="none" onclick="sortBy('age')" id="col-age">
+                  <span class="th-inner">Idade <svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+                </th>
+                <th scope="col" aria-sort="none" onclick="sortBy('market')" id="col-market">
+                  <span class="th-inner">Val. mercado <svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+                </th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" aria-live="polite" aria-relevant="all"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <p class="results-count" id="resultsCount" aria-live="polite" aria-atomic="true"></p>
+          <nav aria-label="Paginação" class="pagination" id="pagination"></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="sidebar" aria-label="Painéis laterais">
+
+    <!-- Most Valuable -->
+    <div class="side-card">
+      <div class="side-card__header">
+        <h3 class="side-card__title">
+          <svg viewBox="0 0 24 24" fill="var(--accent)" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
+          Mais valiosos
+        </h3>
+        <a href="#" class="section-link btn btn--sm btn--ghost">Ver ranking</a>
+      </div>
+      <ol class="mv-list" id="mvList" aria-label="Ranking de jogadores mais valiosos"></ol>
+    </div>
+
+    <!-- Rumour Meter -->
+    <div class="side-card" aria-label="Rumores de transferências">
+      <div class="side-card__header">
+        <h3 class="side-card__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          Rumores quentes
+        </h3>
+        <span class="window-pill" role="status" aria-label="Dados ao vivo">
+          <span class="window-pill__dot" aria-hidden="true"></span>
+          Ao vivo
+        </span>
+      </div>
+      <ul class="rumour-list" id="rumourList"></ul>
+    </div>
+
+    <!-- Trending -->
+    <div class="side-card">
+      <div class="side-card__header">
+        <h3 class="side-card__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
+          Tendências
+        </h3>
+      </div>
+      <ol class="trend-list" id="trendList"></ol>
+    </div>
+
+  </aside>
+</main>
+
+<!-- ─── FOOTER ─────────────────────────────────────────────── -->
+<footer class="site-footer" role="contentinfo">
+  <div class="footer-inner">
+    <a href="/" class="logo" aria-label="TransferZone — página inicial">
+      <div class="logo__icon" aria-hidden="true" style="width:26px;height:26px">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+      </div>
+      <span class="logo__wordmark" style="font-size:1.0625rem">Transfer<em>Zone</em></span>
+    </a>
+    <nav aria-label="Links do rodapé">
+      <ul class="footer-links" role="list">
+        <li><a href="#">Sobre</a></li>
+        <li><a href="#">API</a></li>
+        <li><a href="#">Privacidade</a></li>
+        <li><a href="#">Termos</a></li>
+        <li><a href="#">Contato</a></li>
+      </ul>
+    </nav>
+    <p class="footer-copy">© 2025 TransferZone. Dados atualizados em tempo real.</p>
+  </div>
+</footer>
+
+<!-- ─── PLAYER MODAL ─────────────────────────────────────── -->
+<div class="modal-backdrop" id="playerModal" role="dialog" aria-modal="true" aria-labelledby="modalPlayerName" onclick="closeModalOnBackdrop(event)">
+  <div class="modal">
+    <button class="modal__close" onclick="closeModal()" aria-label="Fechar detalhes do jogador">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="modal__header">
+      <div class="modal__player">
+        <div class="modal__avatar" id="modalAvatar"></div>
+        <div>
+          <div class="modal__name" id="modalPlayerName"></div>
+          <div class="modal__meta" id="modalMeta"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal__grid" id="modalGrid"></div>
+    <div class="modal__transfer" id="modalTransfer"></div>
+    <div class="modal__footer">
+      <button class="btn btn--ghost" onclick="closeModal()">Fechar</button>
+      <button class="btn btn--primary">Ver perfil completo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST REGION ─────────────────────────────────────── -->
+<div class="toast-region" id="toastRegion" aria-live="assertive" aria-atomic="false" role="alert"></div>
+
+<!-- ─── SCRIPT ────────────────────────────────────────────── -->
+<script>
+'use strict';
+
+/* ── DATA ─────────────────────────────────────────────────── */
+const TRANSFERS = [
+  {id:1,name:"Kylian Mbappé",initials:"KM",pos:"FWD",age:26,nationality:"🇫🇷",from:"PSG",fromFlag:"🇫🇷",to:"Real Madrid",toFlag:"🇪🇸",value:180,market:180,status:"confirmed",league:"laliga",goals:27,assists:7},
+  {id:2,name:"Jude Bellingham",initials:"JB",pos:"MID",age:21,nationality:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",from:"B. Dortmund",fromFlag:"🇩🇪",to:"Real Madrid",toFlag:"🇪🇸",value:103,market:150,status:"confirmed",league:"laliga",goals:19,assists:11},
+  {id:3,name:"Declan Rice",initials:"DR",pos:"MID",age:25,nationality:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",from:"West Ham",fromFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",to:"Arsenal",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:116,market:120,status:"confirmed",league:"premier",goals:7,assists:9},
+  {id:4,name:"Moisés Caicedo",initials:"MC",pos:"MID",age:22,nationality:"🇪🇨",from:"Brighton",fromFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",to:"Chelsea",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:116,market:100,status:"confirmed",league:"premier",goals:2,assists:4},
+  {id:5,name:"Florian Wirtz",initials:"FW",pos:"MID",age:21,nationality:"🇩🇪",from:"Bayer Leverkusen",fromFlag:"🇩🇪",to:"Bayern München",toFlag:"🇩🇪",value:130,market:130,status:"medic",league:"bundesliga",goals:18,assists:20},
+  {id:6,name:"Lamine Yamal",initials:"LY",pos:"FWD",age:17,nationality:"🇪🇸",from:"Barcelona",fromFlag:"🇪🇸",to:"Barcelona",toFlag:"🇪🇸",value:120,market:120,status:"confirmed",league:"laliga",goals:14,assists:11},
+  {id:7,name:"Erling Haaland",initials:"EH",pos:"FWD",age:24,nationality:"🇳🇴",from:"Man City",fromFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",to:"Man City",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:180,market:180,status:"confirmed",league:"premier",goals:38,assists:8},
+  {id:8,name:"Jamal Musiala",initials:"JM",pos:"MID",age:22,nationality:"🇩🇪",from:"Bayern München",fromFlag:"🇩🇪",to:"Bayern München",toFlag:"🇩🇪",value:140,market:140,status:"confirmed",league:"bundesliga",goals:14,assists:10},
+  {id:9,name:"Khvicha Kvaratskhelia",initials:"KK",pos:"FWD",age:24,nationality:"🇬🇪",from:"Napoli",fromFlag:"🇮🇹",to:"PSG",toFlag:"🇫🇷",value:70,market:80,status:"confirmed",league:"ligue1",goals:12,assists:8},
+  {id:10,name:"Jonathan David",initials:"JD",pos:"FWD",age:25,nationality:"🇨🇦",from:"Lille",fromFlag:"🇫🇷",to:"Juventus",toFlag:"🇮🇹",value:0,market:70,status:"free",league:"seriea",goals:26,assists:5},
+  {id:11,name:"Nico Williams",initials:"NW",pos:"FWD",age:22,nationality:"🇪🇸",from:"Athletic Club",fromFlag:"🇪🇸",to:"Barcelona",toFlag:"🇪🇸",value:58,market:100,status:"rumour",league:"laliga",goals:10,assists:8},
+  {id:12,name:"Marcus Rashford",initials:"MR",pos:"FWD",age:27,nationality:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",from:"Man United",fromFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",to:"Aston Villa",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:0,market:60,status:"loan",league:"premier",goals:7,assists:4},
+  {id:13,name:"Endrick",initials:"EN",pos:"FWD",age:18,nationality:"🇧🇷",from:"Palmeiras",fromFlag:"🇧🇷",to:"Real Madrid",toFlag:"🇪🇸",value:35,market:60,status:"confirmed",league:"laliga",goals:4,assists:2},
+  {id:14,name:"Victor Osimhen",initials:"VO",pos:"FWD",age:26,nationality:"🇳🇬",from:"Napoli",fromFlag:"🇮🇹",to:"Galatasaray",toFlag:"🇹🇷",value:0,market:75,status:"loan",league:"seriea",goals:22,assists:4},
+  {id:15,name:"Sandro Tonali",initials:"ST",pos:"MID",age:24,nationality:"🇮🇹",from:"AC Milan",fromFlag:"🇮🇹",to:"Newcastle",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:70,market:75,status:"confirmed",league:"premier",goals:3,assists:6},
+  {id:16,name:"Pedri",initials:"PE",pos:"MID",age:22,nationality:"🇪🇸",from:"Barcelona",fromFlag:"🇪🇸",to:"Barcelona",toFlag:"🇪🇸",value:120,market:120,status:"rumour",league:"laliga",goals:6,assists:9},
+  {id:17,name:"Theo Hernández",initials:"TH",pos:"DEF",age:27,nationality:"🇫🇷",from:"AC Milan",fromFlag:"🇮🇹",to:"AC Milan",toFlag:"🇮🇹",value:60,market:60,status:"rumour",league:"seriea",goals:4,assists:7},
+  {id:18,name:"Gavi",initials:"GA",pos:"MID",age:20,nationality:"🇪🇸",from:"Barcelona",fromFlag:"🇪🇸",to:"Barcelona",toFlag:"🇪🇸",value:90,market:90,status:"confirmed",league:"laliga",goals:3,assists:8},
+  {id:19,name:"Alexander Isak",initials:"AI",pos:"FWD",age:25,nationality:"🇸🇪",from:"Newcastle",fromFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",to:"Arsenal",toFlag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",value:80,market:90,status:"rumour",league:"premier",goals:21,assists:6},
+  {id:20,name:"Vinicius Jr.",initials:"VJ",pos:"FWD",age:24,nationality:"🇧🇷",from:"Real Madrid",fromFlag:"🇪🇸",to:"Real Madrid",toFlag:"🇪🇸",value:200,market:200,status:"confirmed",league:"laliga",goals:24,assists:11},
+];
+
+const MV_PLAYERS = [
+  {name:"Vinicius Jr.",initials:"VJ",club:"Real Madrid",val:"€200M",pos:"FWD"},
+  {name:"Kylian Mbappé",initials:"KM",club:"Real Madrid",val:"€180M",pos:"FWD"},
+  {name:"Erling Haaland",initials:"EH",club:"Man City",val:"€180M",pos:"FWD"},
+  {name:"Jamal Musiala",initials:"JM",club:"Bayern",val:"€140M",pos:"MID"},
+  {name:"Jude Bellingham",initials:"JB",club:"Real Madrid",val:"€150M",pos:"MID"},
+  {name:"Lamine Yamal",initials:"LY",club:"Barcelona",val:"€120M",pos:"FWD"},
+  {name:"Florian Wirtz",initials:"FW",club:"Bayern",val:"€130M",pos:"MID"},
+];
+
+const RUMOURS = [
+  {name:"Mohamed Salah",from:"Liverpool",to:"Al-Hilal",pct:72},
+  {name:"Alexander Isak",from:"Newcastle",to:"Arsenal",pct:65},
+  {name:"Nico Williams",from:"Athletic Club",to:"Barcelona",pct:58},
+  {name:"Leny Yoro",from:"Real Madrid",to:"Man United",pct:41},
+];
+
+const TRENDS = [
+  {name:"Florian Wirtz",sub:"Bayer Leverkusen → Bayern",delta:"+340%",up:true},
+  {name:"Jonathan David",sub:"Lille → Pré-contrato",delta:"+218%",up:true},
+  {name:"Marcus Rashford",sub:"Man United → empréstimo",delta:"+195%",up:true},
+  {name:"Alexander Isak",sub:"Newcastle → Arsenal?",delta:"+167%",up:true},
+  {name:"Victor Osimhen",sub:"Napoli → Galatasaray",delta:"-42%",up:false},
+];
+
+/* ── STATE ───────────────────────────────────────────────── */
+let state = {
+  league: 'all',
+  type: 'all',
+  search: '',
+  pos: '',
+  sortKey: 'value',
+  sortDir: -1,
+  page: 1,
+  perPage: 10,
+};
+
+/* ── HELPERS ─────────────────────────────────────────────── */
+function fmt(v, status) {
+  if (status === 'free') return '<span class="mono value-free">Livre</span>';
+  if (status === 'loan') return '<span class="mono value-loan">Empréstimo</span>';
+  return `<span class="mono value-accent">€${v}M</span>`;
+}
+
+function statusBadge(s) {
+  const map = {
+    confirmed: ['confirmed','✓ Confirmado'],
+    loan:      ['loan','⇄ Empréstimo'],
+    rumour:    ['rumour','⚡ Rumor'],
+    medic:     ['medic','🩺 Exames médicos'],
+    free:      ['free','Livre'],
+  };
+  const [cls, label] = map[s] || ['free','—'];
+  return `<span class="badge badge--${cls}" role="status"><span class="badge__dot" aria-hidden="true"></span>${label}</span>`;
+}
+
+function rankClass(i) {
+  return i === 0 ? 'mv-rank--gold' : i === 1 ? 'mv-rank--silver' : i === 2 ? 'mv-rank--bronze' : '';
+}
+
+/* ── FILTER + SORT ───────────────────────────────────────── */
+function getFiltered() {
+  return TRANSFERS.filter(t => {
+    if (state.league !== 'all' && t.league !== state.league) return false;
+    if (state.type !== 'all' && t.status !== state.type) return false;
+    if (state.pos && t.pos !== state.pos) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      if (!t.name.toLowerCase().includes(q) &&
+          !t.from.toLowerCase().includes(q) &&
+          !t.to.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const v = a[state.sortKey], w = b[state.sortKey];
+    if (typeof v === 'string') return state.sortDir * v.localeCompare(w);
+    return state.sortDir * (v - w);
+  });
+}
+
+/* ── RENDER TABLE ────────────────────────────────────────── */
+function renderTable() {
+  const data = getFiltered();
+  const total = data.length;
+  const pages = Math.max(1, Math.ceil(total / state.perPage));
+  if (state.page > pages) state.page = 1;
+  const slice = data.slice((state.page - 1) * state.perPage, state.page * state.perPage);
+
+  const tbody = document.getElementById('tableBody');
+
+  if (!slice.length) {
+    tbody.innerHTML = `
+      <tr><td colspan="8">
+        <div class="empty-state">
+          <div class="empty-state__icon" aria-hidden="true">⚽</div>
+          <p class="empty-state__title">Nenhuma transferência encontrada</p>
+          <p class="empty-state__body">Tente ajustar os filtros ou a busca.</p>
+        </div>
+      </td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map((t, idx) => `
+      <tr
+        tabindex="0"
+        role="row"
+        aria-rowindex="${(state.page - 1) * state.perPage + idx + 2}"
+        data-id="${t.id}"
+        onclick="openModal(${t.id})"
+        onkeydown="rowKey(event,${t.id})"
+        aria-label="Ver detalhes de ${t.name}"
+      >
+        <td>
+          <div class="player-cell">
+            <div class="avatar" aria-hidden="true">${t.initials}</div>
+            <div class="player-info">
+              <div class="player-name">${t.name}</div>
+              <span class="player-pos pos-${t.pos}">${t.pos}</span>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="club-cell">
+            <span class="club-flag" aria-hidden="true">${t.fromFlag}</span>
+            <span class="club-name">${t.from}</span>
+          </div>
+        </td>
+        <td aria-hidden="true">
+          <div class="transfer-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </td>
+        <td>
+          <div class="club-cell">
+            <span class="club-flag" aria-hidden="true">${t.toFlag}</span>
+            <span class="club-name">${t.to}</span>
+          </div>
+        </td>
+        <td>${fmt(t.value, t.status)}</td>
+        <td style="color:var(--text-secondary);font-size:.8rem">${t.age}</td>
+        <td><span class="mono" style="color:var(--text-secondary);font-size:.8rem">€${t.market}M</span></td>
+        <td>${statusBadge(t.status)}</td>
+      </tr>`).join('');
+  }
+
+  // Results count
+  const rc = document.getElementById('resultsCount');
+  const start = total === 0 ? 0 : (state.page - 1) * state.perPage + 1;
+  const end = Math.min(state.page * state.perPage, total);
+  rc.innerHTML = total
+    ? `Mostrando <strong>${start}–${end}</strong> de <strong>${total}</strong> transferências`
+    : 'Nenhum resultado';
+
+  renderPagination(pages, total);
+  updateSortHeaders();
+}
+
+function updateSortHeaders() {
+  document.querySelectorAll('.transfers-table th[id]').forEach(th => {
+    th.removeAttribute('aria-sort');
+  });
+  const active = document.getElementById('col-' + state.sortKey);
+  if (active) active.setAttribute('aria-sort', state.sortDir === -1 ? 'descending' : 'ascending');
+}
+
+/* ── PAGINATION ──────────────────────────────────────────── */
+function renderPagination(pages, total) {
+  const pg = document.getElementById('pagination');
+  if (pages <= 1) { pg.innerHTML = ''; return; }
+
+  let html = '';
+  const prev = state.page > 1;
+  const next = state.page < pages;
+
+  html += `<button class="page-btn" onclick="goPage(${state.page-1})" ${!prev?'disabled':''} aria-label="Página anterior">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  </button>`;
+
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - state.page) <= 1) {
+      html += `<button class="page-btn" ${i === state.page ? 'aria-current="page"' : ''} onclick="goPage(${i})" aria-label="Página ${i}">${i}</button>`;
+    } else if (Math.abs(i - state.page) === 2) {
+      html += `<span class="page-ellipsis" aria-hidden="true">…</span>`;
+    }
+  }
+
+  html += `<button class="page-btn" onclick="goPage(${state.page+1})" ${!next?'disabled':''} aria-label="Próxima página">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  </button>`;
+
+  pg.innerHTML = html;
+}
+
+function goPage(p) {
+  state.page = p;
+  renderTable();
+  document.getElementById('transfers-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── EVENT HANDLERS ──────────────────────────────────────── */
+function onSearch(v) {
+  state.search = v;
+  state.page = 1;
+  renderTable();
+}
+
+function clearSearch() {
+  const inp = document.getElementById('searchInput');
+  inp.value = '';
+  state.search = '';
+  state.page = 1;
+  renderTable();
+  inp.focus();
+}
+
+function applyFilters() {
+  state.pos = document.getElementById('posFilter').value;
+  state.page = 1;
+  renderTable();
+}
+
+function applySort() {
+  const v = document.getElementById('sortSelect').value;
+  const [key, dir] = v.split('-');
+  state.sortKey = key;
+  state.sortDir = dir === 'desc' ? -1 : 1;
+  state.page = 1;
+  renderTable();
+}
+
+function sortBy(key) {
+  if (state.sortKey === key) {
+    state.sortDir *= -1;
+  } else {
+    state.sortKey = key;
+    state.sortDir = -1;
+  }
+  state.page = 1;
+  renderTable();
+  // sync dropdown
+  const sd = document.getElementById('sortSelect');
+  const opt = key + (state.sortDir === -1 ? '-desc' : '-asc');
+  if (sd.querySelector(`option[value="${opt}"]`)) sd.value = opt;
+}
+
+function setType(el) {
+  state.type = el.dataset.type;
+  state.page = 1;
+  document.querySelectorAll('.chip').forEach(c => {
+    const pressed = c.dataset.type === state.type;
+    c.setAttribute('aria-pressed', String(pressed));
+  });
+  renderTable();
+}
+
+// League tabs — ARIA tablist pattern
+document.querySelectorAll('.league-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    state.league = this.dataset.league;
+    state.page = 1;
+    document.querySelectorAll('.league-tab').forEach(t => t.setAttribute('aria-selected','false'));
+    this.setAttribute('aria-selected', 'true');
+    renderTable();
+  });
+  // Arrow key navigation
+  tab.addEventListener('keydown', function(e) {
+    const tabs = [...document.querySelectorAll('.league-tab')];
+    const idx = tabs.indexOf(this);
+    if (e.key === 'ArrowRight') { e.preventDefault(); tabs[(idx+1)%tabs.length].focus(); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); tabs[(idx-1+tabs.length)%tabs.length].focus(); }
+  });
+});
+
+function rowKey(e, id) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(id); }
+}
+
+/* ── MODAL ───────────────────────────────────────────────── */
+let lastFocus = null;
+
+function openModal(id) {
+  const t = TRANSFERS.find(x => x.id === id);
+  if (!t) return;
+  lastFocus = document.activeElement;
+
+  document.getElementById('modalAvatar').textContent = t.initials;
+  document.getElementById('modalPlayerName').textContent = t.name;
+  document.getElementById('modalMeta').innerHTML = `
+    ${t.nationality} ${t.pos} &nbsp;·&nbsp; ${t.age} anos &nbsp;·&nbsp; <span class="player-pos pos-${t.pos}" style="margin:0">${t.pos}</span>
+  `;
+  document.getElementById('modalGrid').innerHTML = `
+    <div class="modal__stat">
+      <div class="modal__stat-label">Valor da transferência</div>
+      <div class="modal__stat-value accent">${t.status==='free'?'Livre':t.status==='loan'?'Empréstimo':'€'+t.value+'M'}</div>
+    </div>
+    <div class="modal__stat">
+      <div class="modal__stat-label">Valor de mercado</div>
+      <div class="modal__stat-value">€${t.market}M</div>
+    </div>
+    <div class="modal__stat">
+      <div class="modal__stat-label">Gols na temporada</div>
+      <div class="modal__stat-value">${t.goals}</div>
+    </div>
+    <div class="modal__stat">
+      <div class="modal__stat-label">Assistências</div>
+      <div class="modal__stat-value">${t.assists}</div>
+    </div>
+  `;
+  document.getElementById('modalTransfer').innerHTML = `
+    <div class="modal__club">
+      <span class="modal__club-flag">${t.fromFlag}</span>
+      <div class="modal__club-name">${t.from}</div>
+    </div>
+    <div class="modal__arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </div>
+    <div class="modal__club">
+      <span class="modal__club-flag">${t.toFlag}</span>
+      <div class="modal__club-name">${t.to}</div>
+    </div>
+  `;
+
+  const modal = document.getElementById('playerModal');
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // Focus trap
+  requestAnimationFrame(() => {
+    modal.querySelector('.modal__close').focus();
+  });
+  modal.addEventListener('keydown', trapFocus);
+  document.addEventListener('keydown', escClose);
+}
+
+function closeModal() {
+  const modal = document.getElementById('playerModal');
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+  modal.removeEventListener('keydown', trapFocus);
+  document.removeEventListener('keydown', escClose);
+  if (lastFocus) lastFocus.focus();
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target === document.getElementById('playerModal')) closeModal();
+}
+
+function escClose(e) { if (e.key === 'Escape') closeModal(); }
+
+function trapFocus(e) {
+  if (e.key !== 'Tab') return;
+  const modal = document.getElementById('playerModal');
+  const focusable = modal.querySelectorAll('button, [href], input, select, [tabindex]:not([tabindex="-1"])');
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey) { if (document.activeElement === first) { e.preventDefault(); last.focus(); } }
+  else { if (document.activeElement === last) { e.preventDefault(); first.focus(); } }
+}
+
+/* ── TOAST ───────────────────────────────────────────────── */
+function showToast(msg) {
+  const region = document.getElementById('toastRegion');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `
+    <svg class="toast__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    ${msg}`;
+  region.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toast-out .25s var(--ease) forwards';
+    toast.addEventListener('animationend', () => toast.remove());
+  }, 3500);
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────────── */
+function renderSidebar() {
+  // Most Valuable
+  document.getElementById('mvList').innerHTML = MV_PLAYERS.map((p, i) => `
+    <li class="mv-item" tabindex="0" role="button" aria-label="Ver perfil de ${p.name}">
+      <span class="mv-rank ${rankClass(i)}" aria-hidden="true">${i+1}</span>
+      <div class="mv-avatar" aria-hidden="true">${p.initials}</div>
+      <div class="mv-info">
+        <div class="mv-name">${p.name}</div>
+        <div class="mv-club">${p.club} · ${p.pos}</div>
+      </div>
+      <span class="mv-value" aria-label="Valor de mercado ${p.val}">${p.val}</span>
+    </li>`).join('');
+
+  // Rumours
+  document.getElementById('rumourList').innerHTML = RUMOURS.map(r => `
+    <li class="rumour-item" tabindex="0">
+      <div class="rumour-item__head">
+        <div>
+          <div class="rumour-item__name">${r.name}</div>
+          <div class="rumour-item__clubs">${r.from} → ${r.to}</div>
+        </div>
+        <span class="rumour-pct" aria-label="Probabilidade ${r.pct}%">${r.pct}%</span>
+      </div>
+      <div class="rumour-bar" role="progressbar" aria-valuenow="${r.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Probabilidade de transferência">
+        <div class="rumour-bar__fill" style="width:${r.pct}%"></div>
+      </div>
+    </li>`).join('');
+
+  // Trends
+  document.getElementById('trendList').innerHTML = TRENDS.map((t, i) => `
+    <li class="trend-item" tabindex="0">
+      <span class="trend-rank" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>
+      <div class="trend-info">
+        <div class="trend-name">${t.name}</div>
+        <div class="trend-sub">${t.sub}</div>
+      </div>
+      <span class="trend-delta trend-delta--${t.up?'up':'down'}" aria-label="Mudança ${t.delta}">${t.delta}</span>
+    </li>`).join('');
+}
+
+/* ── TICKER ──────────────────────────────────────────────── */
+function buildTicker() {
+  const items = TRANSFERS.filter(t => t.status === 'confirmed').slice(0, 12);
+  const html = items.map(t => `
+    <div class="ticker__item" aria-hidden="true">
+      <span class="ticker__item-name">${t.name}</span>
+      <span class="ticker__item-clubs ticker__item-sep">${t.from}</span>
+      <span class="ticker__item-sep">→</span>
+      <span class="ticker__item-clubs">${t.to}</span>
+      <span class="ticker__item-value">${t.status==='free'?'FREE':t.status==='loan'?'EMP':'€'+t.value+'M'}</span>
+    </div>`).join('');
+  document.getElementById('tickerScroll').innerHTML = html + html; // duplicate for seamless loop
+}
+
+/* ── UPDATE LEAGUE COUNTS ───────────────────────────────── */
+function updateCounts() {
+  const leagues = ['all','premier','laliga','bundesliga','seriea','ligue1'];
+  leagues.forEach(lg => {
+    const cnt = lg === 'all' ? TRANSFERS.length : TRANSFERS.filter(t => t.league === lg).length;
+    const el = document.getElementById('count-' + lg);
+    if (el) el.textContent = cnt;
+  });
+}
+
+/* ── INIT ─────────────────────────────────────────────────── */
+buildTicker();
+updateCounts();
+renderTable();
+renderSidebar();
+
+// Simulate a live notification after 4s
+setTimeout(() => {
+  showToast('🔴 Nova transferência confirmada: Marcus Rashford → Aston Villa');
+}, 4000);
+</script>
+</body>
+</html>
